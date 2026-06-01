@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin · Send notifications</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 60px auto; padding: 0 16px; color: #1a1a1a; }
+    h1 { font-size: 20px; }
+    label { display: block; margin: 14px 0 4px; font-size: 13px; color: #555; }
+    input { width: 100%; padding: 8px 10px; font-size: 14px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+    button { margin-top: 20px; width: 100%; padding: 10px; font-size: 15px; background: #2563eb; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    #status { margin-top: 14px; font-size: 13px; min-height: 18px; }
+    .ok { color: #16a34a; } .err { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>📣 Send a notification</h1>
+
+  <label for="message">Message</label>
+  <input id="message" type="text" placeholder="Hello world" value="Hello world" />
+
+  <label for="count">How many to send</label>
+  <input id="count" type="number" min="1" value="1" />
+
+  <label for="delay">Delay between each (seconds)</label>
+  <input id="delay" type="number" min="0" value="0" />
+
+  <button id="send">Send</button>
+  <div id="status"></div>
+
+  <script>
+    const btn = document.getElementById('send');
+    const status = document.getElementById('status');
+
+    btn.addEventListener('click', async () => {
+      const message = document.getElementById('message').value;
+      const count = Number(document.getElementById('count').value) || 1;
+      const delaySeconds = Number(document.getElementById('delay').value) || 0;
+
+      btn.disabled = true;
+      status.textContent = 'Sending…';
+      status.className = '';
+      try {
+        const res = await fetch('/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, count, delaySeconds }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        status.textContent = `Scheduled ${count} notification(s).`;
+        status.className = 'ok';
+      } catch (e) {
+        status.textContent = 'Failed: ' + e.message;
+        status.className = 'err';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
