@@ -25,10 +25,16 @@ The project is structured as a lightweight monorepo containing a TypeScript back
 │   ├── src/
 │   │   ├── config.ts        # The ONLY file you edit to switch between steps (1, 2, or 3)
 │   │   ├── transports/
-│   │   │   ├── index.ts     # Dynamic strategy selector for active transport
+│   │   │   ├── index.ts         # Dynamic strategy selector for active transport
 │   │   │   ├── step1-polling.ts # Polling implementation
 │   │   │   ├── step2-sse.ts     # Standard SSE implementation
 │   │   │   └── step3-leader.ts  # Leader-Elected SSE + BroadcastChannel
+│   │   ├── lib/
+│   │   │   └── notificationClient.ts  # Framework-agnostic leader election client
+│   │   ├── hooks/
+│   │   │   └── useNotifications.ts    # React hook wrapping notificationClient
+│   │   ├── pages/
+│   │   │   └── ReferencePage.tsx      # Live demo of the useNotifications hook
 │   │   └── App.tsx          # Main React Application UI
 └── README.md                # This document
 ```
@@ -54,7 +60,8 @@ cd frontend
 npm install
 npm run dev
 ```
-* **React App**: http://localhost:5173
+* **Receiver**: http://localhost:5173/
+* **Hook reference demo**: http://localhost:5173/reference
 
 ---
 
@@ -232,6 +239,35 @@ sequenceDiagram
    };
    ```
    This matches React's standard `useEffect` clean-up signature perfectly, avoiding memory and connection leaks during Hot Module Replacement (HMR) or navigation.
+
+---
+
+## 🪝 useNotifications Hook
+
+The leader election logic from `step3-leader.ts` is extracted into two reusable files you can copy into any service:
+
+- **`src/lib/notificationClient.ts`** — framework-agnostic core (no React imports, works in Angular/Vue/vanilla too)
+- **`src/hooks/useNotifications.ts`** — React hook wrapping the core
+
+```tsx
+import { useNotifications } from '@/hooks/useNotifications';
+import { toast } from 'react-toastify';
+
+type MyNotification = { id: number; message: string; ts: number };
+
+function App() {
+  useNotifications<MyNotification>({
+    endpoint: '/events',
+    lockName: 'my-service-leader',   // unique per notification stream
+    channelName: 'my-service-notifs',
+    onNotification: (n) => toast(n.message),
+  });
+}
+```
+
+A live demo of the hook is at **http://localhost:5173/reference**.
+
+> **Important:** use a unique `lockName` + `channelName` per notification stream. Two streams on the same origin with the same names will share a leader unintentionally.
 
 ---
 
