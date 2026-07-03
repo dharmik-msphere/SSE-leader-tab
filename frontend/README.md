@@ -1,5 +1,9 @@
 # React Frontend
 
-This is the frontend component of the SSE Leader Election POC.
+Receiver UI + the reusable leader-election client for the SSE multi-tab POC.
 
-For full architectural diagrams, explanation of steps (Polling, Standard SSE, Leader Election), and setup instructions, please see the main [Root README.md](../README.md).
+- `src/lib/notificationClient.ts` — framework-agnostic leader-election client.
+- `src/hooks/useNotifications.ts` — React hook wrapping the client.
+- `src/App.tsx` — demo page (leader/follower badge + toasts).
+
+For the full architecture, diagrams, and setup, see the [Root README.md](../README.md).

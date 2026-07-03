@@ -28,6 +28,13 @@ export type NotificationClientConfig<T> = {
 
   /** Called once per notification on every tab — leader and followers alike. */
   onNotification: (notification: T) => void;
+
+  /**
+   * Optional. Fired on the tab that wins the election, at the moment it becomes
+   * the leader and opens the single SSE connection. Useful for UI that shows
+   * which tab owns the connection. Followers never fire this.
+   */
+  onLeader?: () => void;
 };
 
 /**
@@ -50,6 +57,7 @@ export function createNotificationClient<T>(
     lockName = 'sse-leader',
     channelName = 'notifications',
     onNotification,
+    onLeader,
   } = config;
 
   // All tabs listen here — leader gets its own notifications through this
@@ -69,6 +77,9 @@ export function createNotificationClient<T>(
     .request(lockName, { signal: lockAbort.signal }, () =>
       new Promise<void>((resolve) => {
         releaseLock = resolve;
+
+        // This tab won the election — it's now the leader.
+        onLeader?.();
 
         // Fresh channel — guaranteed open, never the one closed by a prior
         // React Strict Mode cleanup cycle.

@@ -14,20 +14,21 @@ export type SendRequest = {
 
 // ---- In-memory state (no DB needed for a POC) --------------------------------
 
-// Every notification ever fired, kept so polling clients can catch up via getSince().
+// Every notification ever fired, kept so a reconnecting SSE client can replay
+// what it missed while disconnected (see getSince()).
 const queue: Notification[] = [];
 
-// Live SSE connections (used by Step 2/3). Step 1 ignores this entirely.
+// Live SSE connections — in practice one per browser (only the leader tab connects).
 const clients = new Set<Response>();
 
 // Monotonic id so the frontend can dedupe and track "what have I already seen".
 let nextId = 1;
 
-// ---- The "bus": one emit() feeds BOTH transports -----------------------------
+// ---- The "bus": emit() records and streams a notification --------------------
 
 /**
- * Record a notification and push it to every connected SSE client.
- * Step 1 reads it later via getSince(); Step 2/3 receive it instantly here.
+ * Record a notification and push it to every connected SSE client instantly.
+ * The queue also lets a reconnecting client replay missed events via getSince().
  */
 function emit(message: string): Notification {
   const notification: Notification = { id: nextId++, message, ts: Date.now() };
@@ -68,12 +69,12 @@ export function schedule({ message, count = 1, delaySeconds = 0 }: SendRequest):
   }
 }
 
-/** Step 1 polling: everything newer than the client's last-seen id. */
+/** SSE reconnect replay: everything newer than the client's last-seen id. */
 export function getSince(lastId: number): Notification[] {
   return queue.filter((n) => n.id > lastId);
 }
 
-/** Step 2/3 SSE: register / unregister a live connection. */
+/** SSE: register / unregister a live connection. */
 export function addClient(res: Response): void {
   clients.add(res);
 }

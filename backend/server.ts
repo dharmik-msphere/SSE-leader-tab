@@ -2,6 +2,7 @@ import express, { type Request, type Response } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { schedule, getSince, addClient, removeClient, dropAllClients } from './notifications.ts';
+// getSince is used below to replay events a reconnecting SSE client missed.
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 4000;
@@ -29,13 +30,8 @@ app.post('/send', (req: Request, res: Response) => {
   res.json({ ok: true });
 });
 
-// ---- Step 1 transport: polling ----------------------------------------------
-app.get('/notifications', (req: Request, res: Response) => {
-  const since = Number(req.query.since) || 0;
-  res.json(getSince(since));
-});
-
-// ---- Step 2/3 transport: Server-Sent Events ---------------------------------
+// ---- Transport: Server-Sent Events ------------------------------------------
+// The one connection the elected leader tab holds open.
 app.get('/events', (req: Request, res: Response) => {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
